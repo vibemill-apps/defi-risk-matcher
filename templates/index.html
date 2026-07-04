@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeFi Strategy Recommender</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <h1>🧠 DeFi Strategy Recommender</h1>
+    <p class="subtitle">Tell us about your risk profile and preferences, and we'll suggest the best yield opportunities for you.</p>
+
+    <form action="/recommend" method="POST" class="form-section">
+      <div class="form-group">
+        <label for="risk">Risk Tolerance</label>
+        <select name="risk" id="risk">
+          <option value="low">Low — I want safety first</option>
+          <option value="medium" selected>Medium — Balanced risk/reward</option>
+          <option value="high">High — I'm here for the gains</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Protocol Types (select all that apply)</label>
+        <div class="tag-grid">
+          {% for tag in tags %}
+          <label class="tag-checkbox">
+            <input type="checkbox" name="tags" value="{{ tag }}">
+            <span>{{ tag }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Asset Types (optional)</label>
+        <div class="tag-grid">
+          <label class="tag-checkbox">
+            <input type="checkbox" name="asset_types" value="stablecoin">
+            <span>Stablecoins</span>
+          </label>
+          <label class="tag-checkbox">
+            <input type="checkbox" name="asset_types" value="eth">
+            <span>ETH</span>
+          </label>
+          <label class="tag-checkbox">
+            <input type="checkbox" name="asset_types" value="btc">
+            <span>BTC</span>
+          </label>
+          <label class="tag-checkbox">
+            <input type="checkbox" name="asset_types" value="matic">
+            <span>MATIC</span>
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary">🔍 Get Recommendations</button>
+    </form>
+
+    {% if results %}
+    <div class="results">
+      <h2>Your Top Picks</h2>
+      {% for item in results %}
+      <div class="card" data-id="{{ item.id }}">
+        <div class="card-header">
+          <h3 class="card-title">{{ item.name }}</h3>
+          <span class="card-tag" style="background: {% if item.risk == 'low' %}#238636{% elif item.risk == 'medium' %}#d29922{% else %}#da3633{% endif %};">
+            {{ item.risk }} risk
+          </span>
+        </div>
+        <div class="card-tags">
+          {% for tag in item.tags %}
+          <span class="card-tag">{{ tag }}</span>
+          {% endfor %}
+        </div>
+        <div class="card-metrics">
+          <div class="metric">
+            <span class="metric-label">APY</span>
+            <span class="metric-value">{{ item.apy }}%</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">IL Risk</span>
+            <span class="metric-value">{{ item.impermanent_loss }}</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Gas</span>
+            <span class="metric-value">{{ item.gas_cost }}</span>
+          </div>
+        </div>
+        <p class="card-description">{{ item.description }}</p>
+        <div class="card-actions">
+          <button class="btn-feedback btn-up" onclick="sendFeedback({{ item.id }}, 'up')">👍</button>
+          <button class="btn-feedback btn-down" onclick="sendFeedback({{ item.id }}, 'down')">👎</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    function sendFeedback(itemId, action) {
+      fetch('/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item_id: itemId, action: action })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Visual feedback
+          const card = document.querySelector(`.card[data-id="${itemId}"]`);
+          const btn = card.querySelector(`.btn-${action}`);
+          btn.classList.add('active');
+          setTimeout(() => btn.classList.remove('active'), 1000);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
